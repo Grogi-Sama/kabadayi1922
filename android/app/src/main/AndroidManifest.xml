@@ -38,4 +38,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Dikey kilit tablet/PC/Chromebook kurulumunu engellemesin (Play uyarısı) -->
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
 </manifest>
