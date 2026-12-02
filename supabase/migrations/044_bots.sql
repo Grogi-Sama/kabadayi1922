@@ -1,4 +1,4 @@
--- 043: Yapay oyuncular (botlar). Oyunun ilk günlerinde şehirler boş görünmesin diye ~30 bot ve 5 bot ailesi.
+-- 044: Yapay oyuncular (botlar). Oyunun ilk günlerinde şehirler boş görünmesin diye ~30 bot ve 5 bot ailesi.
 -- • Botlar gerçek oyuncu satırıdır (players), sadece "bots" tablosunda işaretlidir; istemciye bu işaret gitmez.
 --   Giriş kayıtlarının e-postası/şifresi yoktur, kimse bot hesabına giremez.
 -- • Her botun bir çalışma saati vardır (o saatlerde çevrimiçi görünür) ve kendi hızında itibar/para kazanır.
@@ -336,7 +336,7 @@ begin
     delete from auth.users where id in (select player_id from gone_ids);
     get diagnostics gone = row_count;
   end if;
-  update bots set last_tick = now();
+  update bots set last_tick = now() where true;   -- Supabase API WHERE'siz UPDATE'e izin vermez
   return gone;
 end $$;
 
@@ -353,7 +353,7 @@ begin
   perform reset_world_bots();
   if exists (select 1 from bots) then
     perform bot_retire();
-    update bot_families set family_id = null;
+    update bot_families set family_id = null where true;
     perform bot_ensure_families();
   end if;
 end $$;

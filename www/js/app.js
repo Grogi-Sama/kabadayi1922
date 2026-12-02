@@ -2425,8 +2425,35 @@ initNative({ onBack() {
   return false;
 } });
 
+// Açılış: ağ ya da sunucu anlık sorun çıkarırsa birkaç kez tekrar dene (mağaza incelemesinde ilk açılış kritik)
+async function boot() {
+  const probing = probeAssets();
+  for (let i = 0; ; i++) {
+    try {
+      api = await createBackend(loadProgress);
+      await probing;
+      return;
+    } catch (e) {
+      if (i >= 4) throw e;
+      console.warn('boot', i, e);
+      loadProgress(0.3, 'Bağlantı kuruluyor… (' + (i + 2) + '. deneme)');
+      await new Promise(r => setTimeout(r, 1500 * (i + 1)));
+    }
+  }
+}
+async function firstRefresh() {
+  for (let i = 0; ; i++) {
+    try { return await refresh(); }
+    catch (e) {
+      if (i >= 3) throw e;
+      console.warn('first refresh', i, e);
+      await new Promise(r => setTimeout(r, 1500 * (i + 1)));
+    }
+  }
+}
+
 try {
-  [api] = await Promise.all([createBackend(loadProgress), probeAssets()]);
+  await boot();
   if (api.mode === 'local') window.kbDev = api;   // sadece yerel deneme: konsoldan kbDev.sql(...) ile hızlı test
   loadProgress(1, 'Hazır');
   for (const [tab, name] of [['city', 'sehir'], ['crime', 'isler'], ['family', 'aile'], ['chat', 'sohbet'], ['log', 'defter']]) {
@@ -2434,12 +2461,14 @@ try {
     if (b) b.innerHTML = ico(name, b.textContent);
   }
   if (api.mode === 'local') Object.assign(window, { devApi: api, devRefresh: refresh });
-  await refresh();
+  await firstRefresh();
   if (S?.player) { startSince(); poll(); }   // bildirimlerin başlangıç noktası: son bakılan an (sen yokken olanlar)
   initAds();   // uygulamada: reklam izni (AB) ve ilk ödüllü reklamın yüklenmesi; oyunu bekletmez
   if (!NATIVE) registerSW();   // bildirimler ve Ana Ekrana ekleme için (uygulamada yerel bildirim kullanılacak)
 } catch (e) {
   console.error(e);
   $('#loading').innerHTML = `<img class="logo-img" src="assets/ui/logo.png" alt="KABADAYI">
-    <p class="err">Sunucuya bağlanılamadı.</p><button class="btn primary" onclick="location.reload()">Tekrar dene</button>`;
+    <p class="err">Sunucuya bağlanılamadı.</p><p class="muted small">İnternet bağlantını kontrol edip tekrar dene.</p>
+    <button class="btn primary" onclick="location.reload()">Tekrar dene</button>
+    <p class="muted small" style="opacity:.5;margin-top:12px">${String(e?.status || e?.code || '')} ${String(e?.message || e).replace(/[<>&]/g, '').slice(0, 120)}</p>`;
 }
