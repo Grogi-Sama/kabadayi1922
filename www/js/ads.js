@@ -1,5 +1,6 @@
 // Ödüllü reklam (yalnızca mağaza uygulamasında; Google AdMob). Web sürümünde reklam yok.
-// Uygulama kimliği android/app/src/main/AndroidManifest.xml'de yazılı.
+// Uygulama kimliği android/app/src/main/AndroidManifest.xml ve ios/App/App/Info.plist'te yazılı.
+// iOS'ta izleme izni (ATT) istenmez: AB dışında zaten kişiselleştirilmemiş reklam, AB'de UMP formu.
 // İzin: AB/İngiltere/İsviçre'de Google'ın izin formu (UMP) sorulur; başka ülkelerde kişiselleştirilmemiş
 // reklam (npa) istenir — gizlilik politikası "izin olmadan kişiselleştirme yok" diyor.
 import { NATIVE, PLATFORM } from './native.js';
@@ -7,7 +8,7 @@ import { NATIVE, PLATFORM } from './native.js';
 const USE_TEST_ADS = false;   // true: Google'ın test reklamları (para kazandırmaz)
 const UNITS = {
   test: { android: 'ca-app-pub-3940256099942544/5224354917', ios: 'ca-app-pub-3940256099942544/1712485313' },
-  prod: { android: 'ca-app-pub-1839828127080159/2391134588', ios: '' },
+  prod: { android: 'ca-app-pub-1839828127080159/2391134588', ios: 'ca-app-pub-1839828127080159/7757949243' },
 };
 
 const Cap = window.Capacitor;

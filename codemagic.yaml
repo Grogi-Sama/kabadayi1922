@@ -1,0 +1,41 @@
+# iOS derlemesi bulutta (Codemagic, macOS). Mac gerekmez. Witch's Brew'daki kurulumun aynısı.
+# Codemagic'te: Developer Portal entegrasyonu "Omnipop ASC" (App Store Connect API anahtarı NLQ56J397Z),
+# imzalama sertifikası omnipop_distribution. Profil, paket kimliği com.omnipopgames.kabadayi için otomatik.
+workflows:
+  ios-testflight:
+    name: iOS → TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Omnipop ASC
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.omnipopgames.kabadayi
+      node: 22
+      xcode: latest
+    triggering:
+      events: []   # yalnızca elle başlatılır
+    scripts:
+      - name: Bağımlılıklar
+        script: npm ci
+      - name: Web dosyaları + iOS projesine kopyala
+        script: |
+          node tools/build-app.mjs
+          npx cap sync ios
+      - name: İmzalama profilleri
+        script: xcode-project use-profiles
+      - name: Derleme numarası (Codemagic sayacı, her derlemede artar)
+        script: |
+          NEXT=$((BUILD_NUMBER + 1))
+          echo "Derleme numarası: $NEXT"
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $NEXT;/g" ios/App/App.xcodeproj/project.pbxproj
+      - name: IPA derle
+        script: xcode-project build-ipa --project "ios/App/App.xcodeproj" --scheme "App"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
